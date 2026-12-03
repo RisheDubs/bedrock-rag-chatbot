@@ -1,0 +1,36 @@
+# Local stack: the app + PostgreSQL with pgvector.
+#   docker compose up --build                       -> offline demo (fake models)
+#   LLM_PROVIDER=bedrock docker compose up --build  -> real Bedrock, using your ~/.aws profile
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: rag
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: rag
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rag -d rag"]
+      interval: 5s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    ports: ["8000:8000"]
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-fake}
+      VECTOR_STORE: pgvector
+      DB_HOST: db
+      DB_SSLMODE: disable
+      AWS_REGION: ${AWS_REGION:-ap-southeast-2}
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-change-me-local-admin-key}
+    volumes:
+      # Read-only AWS credentials for LLM_PROVIDER=bedrock (Windows: USERPROFILE, macOS/Linux: HOME)
+      - ${USERPROFILE:-${HOME}}/.aws:/home/app/.aws:ro
+
+volumes:
+  pgdata:

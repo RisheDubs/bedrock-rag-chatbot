@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script>document.documentElement.classList.add("js");</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Chat · DocuChat</title>
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@1&family=Fragment+Mono&display=swap" />
+  <link rel="stylesheet" href="/static/site/base.css" />
+  <link rel="stylesheet" href="/static/site/chat.css" />
+</head>
+<body>
+  <div class="chat-bg" aria-hidden="true">
+    <div class="chat-bg__light"></div>
+    <img src="/static/assets/backdrop/backdrop-dot-field.svg" alt="" />
+    <img class="chat-bg__bloom" src="/static/assets/hero/hero-window-bloom.webp" alt="" />
+  </div>
+
+  <header class="nav nav--chat">
+    <div class="nav__plate" style="opacity:1"></div>
+    <div class="nav__row">
+      <a class="brand" href="/"><img src="/static/assets/nav/nav-logo-mark.svg" alt="" width="28" height="28" /><span id="app-name">DocuChat</span></a>
+      <div class="nav__actions">
+        <p class="status-pill mono"><span class="breathing"><i></i><i></i></span><span id="model-line">loading</span></p>
+        <button class="pill glass-btn" type="button" id="docs-btn" aria-controls="sidebar" aria-expanded="false">Documents</button>
+        <a class="pill glass-btn back-link" href="/">About</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="chat-layout">
+    <aside class="sidebar" id="sidebar">
+      <section class="panel">
+        <h2 class="mono dim">knowledge base</h2>
+        <ul id="doc-list" class="doc-list"><li class="mono dim">loading documents</li></ul>
+      </section>
+      <section class="panel" id="upload-panel">
+        <h2 class="mono dim">add a document</h2>
+        <form id="upload-form">
+          <label class="file-drop" id="file-drop">
+            <input type="file" id="file-input" accept=".pdf,.md,.markdown,.txt" />
+            <span id="file-label">Choose a PDF, Markdown or text file</span>
+          </label>
+          <input type="password" id="admin-key" placeholder="Admin key" autocomplete="off" />
+          <button type="submit" class="pill cta" id="upload-btn">Upload and index</button>
+          <p class="status mono" id="upload-status" role="status"></p>
+        </form>
+      </section>
+      <p class="sidebar__foot muted">Answers come only from these documents, with numbered citations. <a href="/docs" class="lime">API docs</a></p>
+    </aside>
+
+    <main class="chat">
+      <div class="messages" id="messages" aria-live="polite">
+        <div class="empty" id="empty">
+          <p class="badge"><i class="pulse-dot"></i>ask the knowledge base</p>
+          <h1 class="display">What would you like to <em>know</em>?</h1>
+          <div class="suggestions" id="suggestions">
+            <button class="chip-btn" type="button">How long do I have to return a bike?</button>
+            <button class="chip-btn" type="button">How should I store my e-bike battery over winter?</button>
+            <button class="chip-btn" type="button">What does the Gold service plan include?</button>
+            <button class="chip-btn" type="button">Who is the CEO of Acme Cycles?</button>
+          </div>
+        </div>
+      </div>
+
+      <form class="composer" id="composer">
+        <span class="composer__ring"></span>
+        <label class="sr-only" for="question">Your question</label>
+        <textarea id="question" rows="1" placeholder="Ask a question" maxlength="2000" required></textarea>
+        <button type="button" class="composer__new" id="clear-btn" title="New conversation" aria-label="New conversation">↺</button>
+        <button type="submit" class="composer__send" id="send-btn">Ask<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+    </main>
+  </div>
+
+  <template id="msg-template">
+    <article class="msg">
+      <div class="bubble"></div>
+      <div class="sources" hidden></div>
+      <div class="meta mono dim"></div>
+    </article>
+  </template>
+
+  <script type="module" src="/static/site/chat.js"></script>
+</body>
+</html>

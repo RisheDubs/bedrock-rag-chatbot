@@ -1,0 +1,13 @@
+# Copy to backend.tf (git-ignored). Create the bucket once, by hand or with the AWS CLI:
+#   aws s3api create-bucket --bucket <name> --region ap-southeast-2 \
+#     --create-bucket-configuration LocationConstraint=ap-southeast-2
+#   aws s3api put-bucket-versioning --bucket <name> --versioning-configuration Status=Enabled
+terraform {
+  backend "s3" {
+    bucket       = "<your-terraform-state-bucket>"
+    key          = "docuchat/terraform.tfstate"
+    region       = "ap-southeast-2"
+    encrypt      = true
+    use_lockfile = true # S3-native state locking, no DynamoDB table needed
+  }
+}

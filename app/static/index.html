@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <script>
+    document.documentElement.classList.add("js");
+    if (/[?&]motion/.test(location.search)) document.documentElement.classList.add("force-motion");
+    if ((!matchMedia("(prefers-reduced-motion: reduce)").matches || /[?&]motion/.test(location.search)) && !/lighthouse|googlebot|pagespeed|headlesschrome|gtmetrix|pingdom|bingbot|yandexbot/i.test(navigator.userAgent)) document.documentElement.dataset.preload = "";
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>DocuChat · answers from your documents</title>
+  <meta name="description" content="DocuChat answers questions from your own documents with a citation on every fact, and says so when it doesn't know. FastAPI, Amazon Bedrock and pgvector." />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@1&family=Fragment+Mono&display=swap" />
+  <link rel="stylesheet" href="/static/site/base.css" />
+  <link rel="stylesheet" href="/static/site/landing.css" />
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+    "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.mjs" } }
+  </script>
+</head>
+<body>
+  <!-- ============ Preloader ============ -->
+  <div class="preloader" data-preloader aria-hidden="true">
+    <div class="preloader__stage"></div>
+    <svg class="preloader__ring"><rect pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100"></rect></svg>
+    <div class="preloader__flood"></div>
+    <div class="preloader__plate"></div>
+    <div class="preloader__tile">
+      <img src="/static/assets/nav/nav-logo-mark.svg" alt="" />
+      <span class="mark-dark"><img src="/static/assets/statement/statement-mark-glyph.svg" alt="" /></span>
+    </div>
+  </div>
+
+  <!-- ============ 01 Navigation ============ -->
+  <header class="nav">
+    <div class="nav__plate"></div>
+    <div class="nav__row" data-nav-row>
+      <a class="brand" href="/"><img src="/static/assets/nav/nav-logo-mark.svg" alt="" width="28" height="28" />DocuChat</a>
+      <nav aria-label="Primary">
+        <ul class="nav__links">
+          <li><a href="#features">How it works</a></li>
+          <li><a href="#architecture">Architecture</a></li>
+          <li><a href="#evals">Evals</a></li>
+          <li><a href="#deploy">Deploy</a></li>
+        </ul>
+      </nav>
+      <div class="nav__actions">
+        <p class="status-pill mono"><span class="breathing"><i></i><i></i></span><span data-status>checking status</span></p>
+        <a class="pill cta" href="/chat">Try it</a>
+        <button class="menu-btn" type="button" aria-expanded="false" aria-label="Open menu"><i></i><i></i><i></i></button>
+      </div>
+      <nav class="nav-menu" aria-label="Mobile">
+        <ul>
+          <li><a href="#features"><span class="tile mono">HW</span><span><b>How it works</b><small>Search twice, answer once</small></span></a></li>
+          <li><a href="#architecture"><span class="tile mono">AR</span><span><b>Architecture</b><small>CloudFront to Postgres</small></span></a></li>
+          <li><a href="#evals"><span class="tile mono">EV</span><span><b>Evals</b><small>Measured on every push</small></span></a></li>
+          <li><a href="/chat"><span class="tile mono">&gt;_</span><span><b>Try the demo</b><small>Ask the sample docs</small></span></a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page">
+  <main>
+    <!-- ============ Backdrop ============ -->
+    <div class="backdrop" aria-hidden="true">
+      <div class="backdrop__top">
+        <div class="backdrop__light"></div>
+        <img class="backdrop__dots" src="/static/assets/backdrop/backdrop-dot-field.svg" alt="" width="1440" height="1060" fetchpriority="high" />
+        <img class="backdrop__dots-768" src="/static/assets/backdrop/backdrop-dot-field-768.svg" alt="" width="768" height="1154" />
+        <img class="backdrop__specks" src="/static/assets/backdrop/backdrop-specks-and-marks.svg" alt="" width="1440" height="1180" />
+      </div>
+      <img class="backdrop__field" src="/static/assets/backdrop/field-texture.svg" alt="" width="1440" height="2400" loading="lazy" />
+    </div>
+
+    <canvas class="stream" aria-hidden="true"></canvas>
+    <div class="nav-slot"></div>
+
+    <!-- ============ 02 Hero ============ -->
+    <section id="hero" class="hero" aria-labelledby="hero-title">
+      <div class="hero__frame">
+        <div class="hero__copy">
+          <p class="hero__chip mono" data-hero="chip"><i></i><span data-hero="chip-text">open source / FastAPI + Amazon Bedrock</span></p>
+          <h1 id="hero-title" class="display hero__title" data-hero="title">Your documents, <em>answering</em> back.</h1>
+          <p class="hero__sub" data-hero="sub">Upload your policies, manuals and FAQs. DocuChat answers questions from them alone, cites every fact, and says so when it doesn't know.</p>
+          <div class="hero__actions" data-hero="actions">
+            <a class="pill pill--lg cta" href="/chat">Try the demo</a>
+            <a class="pill pill--lg glass-btn" href="https://github.com/RisheDubs/bedrock-rag-chatbot"><img src="/static/assets/hero/hero-play-icon.svg" alt="" width="16" height="16" />Read the code</a>
+          </div>
+          <p class="hero__note mono muted" data-hero="note"><span>no account / sample docs loaded / runs offline too</span></p>
+        </div>
+
+        <div class="hero__tilt" data-tilt>
+          <img class="hero__bloom" data-depth="60" src="/static/assets/hero/hero-window-bloom.webp" alt="" width="1400" height="1020" />
+          <div class="hero__stage-box">
+            <div class="hero__stage">
+              <div class="window">
+                <div class="window__ring"></div>
+                <img class="window__grid" data-depth="10" data-hero="grid" src="/static/assets/hero/hero-canvas-grid.svg" alt="" />
+                <div class="window__chrome" data-hero="chrome">
+                  <i class="corner" style="left:15px;top:15px"></i><i class="corner" style="left:15px;top:603px"></i>
+                  <p class="window__title">Answer a question</p>
+                  <i class="window__divider"></i>
+                  <p class="window__meta mono">2 searches / 1 model</p>
+                  <i class="window__rule"></i>
+                  <ul class="window__tools">
+                    <li class="active"><img src="/static/assets/hero/hero-tool-select.svg" alt="" /></li>
+                    <li><img src="/static/assets/hero/hero-tool-add.svg" alt="" /></li>
+                    <li><img src="/static/assets/hero/hero-tool-redirect.svg" alt="" /></li>
+                    <li><img src="/static/assets/hero/hero-tool-extra.svg" alt="" /></li>
+                  </ul>
+                  <p class="window__zoom mono">100%</p>
+                </div>
+                <p class="window__running mono" data-hero="running">live</p>
+                <div class="flow" data-depth="22">
+                  <svg class="flow__wires" viewBox="0 0 678 622" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="wire-in" x1="89" x2="169" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#c8f751" stop-opacity=".25"/><stop offset="1" stop-color="#c8f751" stop-opacity=".95"/></linearGradient>
+                      <linearGradient id="wire-out" x1="379" x2="459" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#c8f751" stop-opacity=".25"/><stop offset="1" stop-color="#c8f751" stop-opacity=".95"/></linearGradient>
+                    </defs>
+                    <g data-hero="fan-left"><path d="M89 279C129 279 129 199 169 199" stroke="url(#wire-in)" pathLength="1"/><path d="M89 279C129 279 129 359 169 359" stroke="rgba(135,135,135,.6)" pathLength="1"/></g>
+                    <g data-hero="fan-right"><path d="M379 199C419 199 419 279 459 279" stroke="url(#wire-out)" pathLength="1"/><path d="M379 359C419 359 419 279 459 279" stroke="rgba(135,135,135,.6)" pathLength="1"/></g>
+                  </svg>
+                  <div class="node node--glow" style="left:169px;top:162px;width:210px" data-hero="node" data-i="1"><b>Vector search</b><span class="mono">pgvector, by meaning</span></div>
+                  <div class="node" style="left:169px;top:322px;width:210px" data-hero="node" data-i="2"><b>Keyword search</b><span class="mono">postgres full-text</span></div>
+                  <div class="node" style="left:459px;top:242px;width:180px" data-hero="node" data-i="3"><b>Claude answers</b><span class="mono">amazon bedrock</span></div>
+                  <p class="wait-chip mono" style="left:459px;top:328px" data-hero="wait"><i></i>cites [1][2]</p>
+                  <p class="branch mono" style="left:104px;top:216px" data-hero="label">meaning</p>
+                  <p class="branch mono" style="left:104px;top:314px" data-hero="label">exact</p>
+                  <img class="port" src="/static/assets/hero/hero-port.svg" alt="" style="left:165px;top:195px" data-hero="port" />
+                  <img class="port" src="/static/assets/hero/hero-port.svg" alt="" style="left:165px;top:355px" data-hero="port" />
+                  <img class="port" src="/static/assets/hero/hero-port.svg" alt="" style="left:375px;top:195px" data-hero="port" />
+                  <img class="port" src="/static/assets/hero/hero-port.svg" alt="" style="left:375px;top:355px" data-hero="port" />
+                  <img class="port" src="/static/assets/hero/hero-port.svg" alt="" style="left:455px;top:275px" data-hero="port-join" />
+                  <i class="flash" style="left:165px;top:195px" data-flash="top"></i>
+                  <i class="flash" style="left:165px;top:355px" data-flash="bottom"></i>
+                  <i class="flash" style="left:455px;top:275px" data-flash="join"></i>
+                  <svg class="flow__packets" viewBox="0 0 678 622" aria-hidden="true">
+                    <path id="route-top" d="M89 279C129 279 129 199 169 199L379 199C419 199 419 279 459 279" fill="none" stroke="none"/>
+                    <path id="route-bottom" d="M89 279C129 279 129 359 169 359L379 359C419 359 419 279 459 279" fill="none" stroke="none"/>
+                    <g data-packet="top" opacity="0"><circle r="6" fill="rgba(200,247,81,.28)"/><circle r="2.5" fill="#c8f751"/></g>
+                    <g data-packet="bottom" opacity="0"><circle r="5" fill="rgba(155,160,166,.22)"/><circle r="2.25" fill="#9ba0a6"/></g>
+                  </svg>
+                </div>
+                <i class="window__runs-rule" data-hero="chrome-2"></i>
+                <p class="window__runs-label mono dim" data-hero="chrome-2">last answers</p>
+                <ul class="runs mono" data-runs></ul>
+              </div>
+              <div class="trigger" data-depth="22">
+                <div class="node" style="left:-110px;top:244px;width:200px" data-hero="node" data-i="0"><b>Question asked</b><span class="mono">web chat</span></div>
+                <img class="port" src="/static/assets/hero/hero-port-overhang.svg" alt="" style="left:-114px;top:277px" data-hero="overhang" />
+                <img class="port" src="/static/assets/hero/hero-port.svg" alt="" style="left:86px;top:276px" data-hero="port-out" />
+                <i class="flash" style="left:86px;top:276px" data-flash="out"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 03 Stack (integrations) ============ -->
+    <div class="sb" data-sb="leave still">
+      <div>
+        <section id="stack" class="stack" aria-label="What it reads and runs on">
+          <p class="stack__caption mono muted" data-stack-caption>reads PDF, Markdown and text, and runs on Amazon Bedrock and PostgreSQL</p>
+          <div class="stack__rail"><svg preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="rail-grad" gradientUnits="userSpaceOnUse" x1="0" x2="1260"><stop offset="0" stop-color="#c2c2c2" stop-opacity=".35"/><stop offset=".1" stop-color="#c8f751" stop-opacity=".35"/><stop offset="1" stop-color="#c2c2c2" stop-opacity=".35"/></linearGradient></defs><path d="M0 1H1260" stroke="url(#rail-grad)" stroke-width="2" stroke-dasharray="2 8"/></svg></div>
+          <img class="stack__packet" src="/static/assets/integrations/integrations-packet.svg" alt="" width="6" height="6" />
+          <ul class="stack__tiles">
+            <li><span class="tile"><i class="tile__idle">PDF</i><i class="tile__on">PDF</i></span><span class="tile__label mono">pdf</span></li>
+            <li><span class="tile"><i class="tile__idle">MD</i><i class="tile__on">MD</i></span><span class="tile__label mono">markdown</span></li>
+            <li><span class="tile"><i class="tile__idle">TXT</i><i class="tile__on">TXT</i></span><span class="tile__label mono">text</span></li>
+            <li><span class="tile"><i class="tile__idle">FA</i><i class="tile__on">FA</i></span><span class="tile__label mono">fastapi</span></li>
+            <li><span class="tile"><i class="tile__idle">TI</i><i class="tile__on">TI</i></span><span class="tile__label mono">titan</span></li>
+            <li><span class="tile"><i class="tile__idle">PG</i><i class="tile__on">PG</i></span><span class="tile__label mono">pgvector</span></li>
+            <li><span class="tile"><i class="tile__idle">CL</i><i class="tile__on">CL</i></span><span class="tile__label mono">claude</span></li>
+            <li><span class="tile"><i class="tile__idle">AWS</i><i class="tile__on">AWS</i></span><span class="tile__label mono">aws</span></li>
+          </ul>
+        </section>
+      </div>
+    </div>
+
+    <div class="gap"></div>
+
+    <div class="slab">
+      <!-- ============ 04 Features (product) ============ -->
+      <div class="sb" data-sb="enter">
+        <div>
+          <section id="features" class="features" aria-labelledby="features-title">
+            <div class="section-head" data-stage>
+              <div class="section-head__main" data-m="rise">
+                <p class="badge"><i class="pulse-dot"></i>how it works</p>
+                <h2 id="features-title" class="display" data-m="title" data-d="70">Search twice, <em>answer</em> once.</h2>
+              </div>
+              <p class="section-head__aside" data-m="focus" data-d="140">Every question runs a search by meaning and a search by exact words, merges the two, and hands only the best passages to Claude.</p>
+            </div>
+            <i class="hairline" data-m="draw"></i>
+
+            <article class="feature" data-stage>
+              <div class="feature__copy" data-m="rise">
+                <p class="feature__index mono" data-roll="01">01</p>
+                <h3 data-m="focus" data-d="70">Hybrid retrieval</h3>
+                <p class="muted" data-m="focus" data-d="140">Titan turns the question into a vector, pgvector finds passages that mean the same thing, and Postgres full-text finds the exact words: prices, plan names, product codes.</p>
+              </div>
+              <figure class="card trace" data-m="rise" data-d="70" data-card="trace">
+                <div class="card__head"><span class="mono" data-type-loop>question 41982</span><span class="mono dim" data-type-loop2>"how long do I have to return a bike?"</span></div>
+                <ul class="trace__steps mono">
+                  <li><svg class="ico" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" pathLength="1"/></svg><span>embed question</span><span class="trace__track"><i class="trace__span" data-span="0" style="--l:0%;--w:30%"></i></span><span class="dim">1024 dims</span></li>
+                  <li><svg class="ico" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" pathLength="1"/></svg><span>vector search</span><span class="trace__track"><i class="trace__span light" data-span="1" style="--l:30%;--w:18%"></i></span><span class="dim">20 hits</span></li>
+                  <li><svg class="ico" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" pathLength="1"/></svg><span>keyword search</span><span class="trace__track"><i class="trace__span light" data-span="2" style="--l:30%;--w:9%"></i></span><span class="dim">20 hits</span></li>
+                  <li><svg class="ico" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" pathLength="1"/></svg><span>fuse, keep top 5</span><span class="trace__track"><i class="trace__span light" data-span="3" style="--l:48%;--w:3%"></i></span><span class="dim">rrf</span></li>
+                  <li class="pending"><img class="ico" src="/static/assets/product/product-icon-clock.svg" alt="" /><span>claude writes</span><span class="trace__track"><svg class="trace__span dashed" data-span="4" style="--l:51%;--w:16%" viewBox="0 0 60 12" preserveAspectRatio="none"><rect x=".5" y=".5" width="59" height="11" rx="3.5"/></svg></span><span class="dim">streaming</span></li>
+                </ul>
+              </figure>
+            </article>
+            <i class="hairline hairline--inner" data-m="draw"></i>
+
+            <article class="feature feature--reverse" data-stage>
+              <div class="feature__copy" data-m="rise">
+                <p class="feature__index mono" data-roll="02">02</p>
+                <h3 data-m="focus" data-d="70">Every fact, cited</h3>
+                <p class="muted" data-m="focus" data-d="140">Answers stream in token by token with numbered citations. Click one and you see the exact passage it came from, so nobody has to take the bot's word for it.</p>
+              </div>
+              <figure class="card answer" data-m="rise" data-d="70" data-card="answer">
+                <div class="card__head"><b>#support</b><span class="mono dim">today</span></div>
+                <div class="answer__typing" data-typing><i></i><i></i><i></i></div>
+                <div class="answer__msg" data-msg>
+                  <div class="answer__who"><img src="/static/assets/product/product-avatar.svg" alt="" width="28" height="28" /><b>DocuChat</b><span class="mono dim">9:41</span></div>
+                  <p class="answer__text">Bikes can be returned within 30 days of delivery, as long as they've been ridden less than 50 km <span class="cite">1</span>. E-bikes returned after 14 days carry a 10% restocking fee <span class="cite">2</span>.</p>
+                  <div class="answer__sources">
+                    <i class="answer__bar" data-bar></i>
+                    <dl>
+                      <div data-field><dt class="mono dim">[1]</dt><dd>Returns And Refunds, return window</dd></div>
+                      <div data-field><dt class="mono dim">[2]</dt><dd>Returns And Refunds, refunds</dd></div>
+                      <div data-field><dt class="mono dim">rule</dt><dd>no source, no answer</dd></div>
+                    </dl>
+                  </div>
+                  <div class="answer__buttons"><span class="mini mini--lime" data-btn><img src="/static/assets/product/product-icon-approve.svg" alt="" />Show source</span><span class="mini" data-btn><img src="/static/assets/product/product-icon-hold.svg" alt="" />Ask follow-up</span><span class="mono dim answer__meta" data-btn>2 sources cited</span></div>
+                </div>
+              </figure>
+            </article>
+            <i class="hairline hairline--inner" data-m="draw"></i>
+
+            <article class="feature feature--chart" data-stage>
+              <div class="feature__copy" data-m="rise">
+                <p class="feature__index mono" data-roll="03">03</p>
+                <h3 data-m="focus" data-d="70">Measured, not guessed</h3>
+                <p class="muted" data-m="focus" data-d="140">A 25-question eval set covers every sample document, plus three questions it should refuse. It runs in CI on every push, so a change that hurts retrieval fails the build.</p>
+              </div>
+              <figure class="card chart" data-m="rise" data-d="70" data-card="chart">
+                <div class="card__head"><span class="mono dim">eval questions per topic</span><span class="mono muted">25 total</span></div>
+                <div class="chart__cubes">
+                  <div class="cube"><img class="cube__body" src="/static/assets/product/product-cube-1.svg" alt="" /><img class="cube__cap" src="/static/assets/product/product-cap-1.svg" alt="" /><span class="mono dim">plans 3</span></div>
+                  <div class="cube"><img class="cube__body" src="/static/assets/product/product-cube-1.svg" alt="" /><img class="cube__cap" src="/static/assets/product/product-cap-1.svg" alt="" /><span class="mono dim">refuse 3</span></div>
+                  <div class="cube"><img class="cube__body" src="/static/assets/product/product-cube-3.svg" alt="" /><img class="cube__cap" src="/static/assets/product/product-cap-3.svg" alt="" /><span class="mono dim">battery 4</span></div>
+                  <div class="cube"><img class="cube__body" src="/static/assets/product/product-cube-3.svg" alt="" /><img class="cube__cap" src="/static/assets/product/product-cap-3.svg" alt="" /><span class="mono dim">shipping 4</span></div>
+                  <div class="cube"><img class="cube__body" src="/static/assets/product/product-cube-5.svg" alt="" /><img class="cube__cap" src="/static/assets/product/product-cap-5.svg" alt="" /><span class="mono dim">warranty 5</span></div>
+                  <div class="cube cube--hot"><img class="cube__body" src="/static/assets/product/product-cube-6.svg" alt="" /><img class="cube__glow" src="/static/assets/product/product-cap-glow.svg" alt="" /><img class="cube__cap" src="/static/assets/product/product-cap-6.svg" alt="" /><span class="mono lime">returns 6</span></div>
+                </div>
+              </figure>
+            </article>
+          </section>
+        </div>
+      </div>
+
+      <div class="gap"></div>
+
+      <!-- ============ 05 Statement ============ -->
+      <div class="logo-open" data-open="false">
+        <div class="logo-open__plate">
+          <section id="statement" class="statement" aria-labelledby="statement-title">
+            <svg class="statement__dots" aria-hidden="true"><defs><pattern id="st-dots" width="48" height="48" patternUnits="userSpaceOnUse"><circle cx="25.5" cy="25.5" r="1.5" fill="currentColor"/></pattern></defs><rect width="100%" height="100%" fill="url(#st-dots)"/></svg>
+            <p class="statement__kicker mono" data-st="kicker">[ what this is actually for ]</p>
+            <h2 id="statement-title" class="statement__title" data-st="title"><span>The best answer is the one</span> <span><em>you can check</em> yourself.</span></h2>
+            <div class="statement__mark" data-statement-mark><span class="mark-dark"><img data-st="chev" src="/static/assets/statement/statement-mark-glyph.svg" alt="" /></span></div>
+            <i class="statement__stem" data-st="stem"></i>
+            <p class="statement__caption mono" data-st="caption">one tick, one passage</p>
+            <svg class="statement__ticks" data-ticks aria-hidden="true"></svg>
+            <p class="statement__now mono" data-st="now">answer</p>
+            <span class="statement__dot" data-st="dot"><img src="/static/assets/statement/statement-now-node.svg" alt="" /><i data-st="flash"></i></span>
+            <ul class="statement__hours mono" data-hours><li>returns</li><li>warranty</li><li>shipping</li><li>battery</li><li>plans</li><li>yours</li></ul>
+          </section>
+        </div>
+      </div>
+
+      <div class="gap"></div>
+
+      <!-- ============ 06 Architecture (scale) ============ -->
+      <div class="sb" data-sb="leave">
+        <div>
+          <section id="architecture" class="arch" aria-labelledby="arch-title">
+            <div class="section-head" data-stage>
+              <div class="section-head__main" data-m="rise">
+                <p class="badge"><i class="pulse-dot"></i>architecture</p>
+                <h2 id="arch-title" class="display" data-m="title" data-d="70"><em>Boring</em> infrastructure, on purpose.</h2>
+              </div>
+              <p class="section-head__aside" data-m="focus" data-d="140">Infrastructure as code, short-lived credentials, secrets kept out of the image, and alarms on the things that actually break.</p>
+            </div>
+            <div class="arch__cards">
+              <article class="glass-card" data-stage>
+                <h3 data-m="focus" data-d="140">One app, four services</h3>
+                <p class="muted" data-m="focus" data-d="210">A single FastAPI container on ECS Fargate talks to Claude, Titan, Postgres and Secrets Manager. Nothing else to run.</p>
+                <div class="hub-art" data-hub>
+                  <p class="mono dim hub-art__label" data-m="type" data-d="140">one container, every dependency</p>
+                  <div class="hub">
+                    <img class="hub__glow" src="/static/assets/scale/scale-core-glow.png" alt="" />
+                    <img class="hub__orbit hub__orbit--outer" src="/static/assets/scale/scale-orbit-outer.png" alt="" />
+                    <img class="hub__orbit hub__orbit--inner" src="/static/assets/scale/scale-orbit-inner.png" alt="" />
+                    <img class="hub__wires" src="/static/assets/scale/scale-wires.svg" alt="" />
+                    <img class="hub__packet" data-wire="0" src="/static/assets/scale/scale-packet.svg" alt="" style="top:166px;left:160px" />
+                    <img class="hub__packet" data-wire="1" src="/static/assets/scale/scale-packet.svg" alt="" style="top:125px;left:214px" />
+                    <img class="hub__packet" data-wire="2" src="/static/assets/scale/scale-packet.svg" alt="" style="top:125px;left:346px" />
+                    <img class="hub__packet" data-wire="3" src="/static/assets/scale/scale-packet.svg" alt="" style="top:166px;left:400px" />
+                    <ul aria-label="services">
+                      <li style="top:149px;left:68px"><span class="hub__node mono">CL<i></i></span><span class="mono dim">claude</span></li>
+                      <li style="top:75px;left:143px"><span class="hub__node mono">TI<i></i></span><span class="mono dim">titan</span></li>
+                      <li style="top:75px;left:383px"><span class="hub__node mono">PG<i></i></span><span class="mono dim">postgres</span></li>
+                      <li style="top:149px;left:458px"><span class="hub__node mono">SM<i></i></span><span class="mono dim">secrets</span></li>
+                    </ul>
+                    <img class="hub__core" src="/static/assets/scale/scale-runtime.svg" alt="" />
+                  </div>
+                  <p class="mono dim hub-art__caption" data-m="type" data-d="350">ECS Fargate, behind CloudFront and a load balancer</p>
+                </div>
+              </article>
+              <article class="glass-card" data-stage>
+                <h3 data-m="focus" data-d="210">Locked down by default</h3>
+                <p class="muted" data-m="focus" data-d="280">No AWS keys anywhere, a database nobody can reach from the internet, and deploys that roll themselves back.</p>
+                <div class="lanes-art" data-lanes>
+                  <p class="mono dim" data-m="type" data-d="210">what an attacker finds in the repo</p>
+                  <ul class="lanes">
+                    <li><span class="mono" data-m="type" data-d="280">secrets</span><small data-m="focus" data-d="350">Secrets Manager, injected at start</small><span class="lane"><i></i></span><img class="lane__head" src="/static/assets/scale/scale-bar-head.svg" alt="" /><b class="mono" data-lane-text="0 in image">0 in image</b></li>
+                    <li><span class="mono" data-m="type" data-d="350">deploys</span><small data-m="focus" data-d="420">GitHub OIDC, scoped to main</small><span class="lane"><i></i></span><img class="lane__head" src="/static/assets/scale/scale-bar-head.svg" alt="" /><b class="mono" data-lane-text="0 stored keys">0 stored keys</b></li>
+                    <li><span class="mono" data-m="type" data-d="420">database</span><small data-m="focus" data-d="490">private subnets, TLS required</small><span class="lane"><i></i></span><img class="lane__head" src="/static/assets/scale/scale-bar-head.svg" alt="" /><b class="mono" data-lane-text="0 public ports">0 public ports</b></li>
+                  </ul>
+                  <p class="lanes__foot mono dim"><img data-lock src="/static/assets/scale/scale-lock.svg" alt="" /><span>the load balancer only answers CloudFront</span></p>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="gap"></div>
+
+      <!-- ============ 07 Evals (signals) ============ -->
+      <div class="sb" data-sb="enter leave">
+        <div>
+          <section id="evals" class="evals" aria-labelledby="evals-title">
+            <div class="section-head" data-stage>
+              <div class="section-head__main" data-m="rise">
+                <p class="badge"><i class="pulse-dot"></i>evals</p>
+                <h2 id="evals-title" class="display" data-m="title" data-d="70">Every push, <em>measured</em>.</h2>
+              </div>
+              <p class="section-head__aside" data-m="focus" data-d="140">The eval set runs in CI against a real pgvector database. These are the offline numbers; the same runner scores Claude's answers with Bedrock.</p>
+            </div>
+            <div class="widgets" data-stage>
+              <article class="widget widget--grid" data-m="rise" data-d="140">
+                <p class="mono dim" data-m="type" data-d="290">25 questions, one by one</p>
+                <p class="chip mono" data-m="fade" data-d="400"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="5.4" stroke="#c8f751" stroke-width="1.4"/><path d="M7 4.2V7L9 8.4" stroke="#c8f751" stroke-width="1.4" stroke-linecap="round"/></svg>re-runs on every push</p>
+                <ul class="qgrid" data-qgrid aria-label="22 answerable questions all retrieved the right document; 3 questions it should refuse"></ul>
+                <ul class="qgrid__legend mono dim"><li><i class="on"></i>right document in top 5</li><li><i></i>should say "I don't know"</li></ul>
+              </article>
+              <article class="widget" data-m="rise" data-d="210">
+                <p class="mono dim" data-m="type" data-d="360">retrieval hit rate</p>
+                <div class="gauge" data-gauge="100"><svg viewBox="0 0 130 130" aria-hidden="true"><path d="M65 119C94.8234 119 119 94.8234 119 65C119 35.1766 94.8234 11 65 11C35.1766 11 11 35.1766 11 65C11 94.8234 35.1766 119 65 119Z" stroke="#383b3e" stroke-width="10" fill="none"/><path d="M65 11C94.8 11 119 35.2 119 65C119 94.8 94.8 119 65 119C35.2 119 11 94.8 11 65C11 35.2 35.2 11 65 11" stroke="#c8f751" stroke-width="10" fill="none" stroke-linecap="round" pathLength="1" data-arc/></svg><b data-gauge-text>100%</b></div>
+                <p class="muted widget__caption" data-m="focus" data-d="430">of answerable questions find the right document in the top five</p>
+              </article>
+              <article class="widget" data-m="rise" data-d="280">
+                <p class="mono dim" data-m="type" data-d="430">questions it should refuse</p>
+                <ul class="faces" data-faces><li>?</li><li>?</li><li>?</li></ul>
+                <p class="widget__count"><b class="lime" data-count-to="3">3</b><span class="muted">abstentions tested</span></p>
+                <p class="muted" data-m="focus" data-d="500">With no relevant passage, Claude is never called.</p>
+              </article>
+              <article class="widget" data-m="rise" data-d="350">
+                <p class="mono dim" data-m="type" data-d="500">tests on every push</p>
+                <ul class="testbars" data-testbars>
+                  <li><span class="mono dim">api</span><i style="--v:.31"></i><b class="mono">10</b></li>
+                  <li><span class="mono dim">chunking</span><i style="--v:.22"></i><b class="mono">7</b></li>
+                  <li><span class="mono dim">rag</span><i style="--v:.19"></i><b class="mono">6</b></li>
+                  <li><span class="mono dim">retrieval</span><i style="--v:.16"></i><b class="mono">5</b></li>
+                  <li><span class="mono dim">bedrock</span><i style="--v:.13"></i><b class="mono">4</b></li>
+                </ul>
+                <p class="mono dim">+1 pgvector integration test in CI</p>
+              </article>
+              <article class="widget" data-m="rise" data-d="420">
+                <p class="mono dim" data-m="type" data-d="570">where it runs</p>
+                <svg class="map" data-map viewBox="0 0 366 132" role="img" aria-label="Dot map with the default deploy region, Sydney (ap-southeast-2)"></svg>
+                <p class="map__pin" data-pin style="left:308px;top:129px"><i></i></p>
+                <p class="map__label mono">syd</p>
+                <p class="muted" data-m="focus" data-d="640">Deploys to the AWS region you choose. Default: Sydney.</p>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="gap"></div>
+
+      <!-- ============ 08 Numbers (proof) ============ -->
+      <div class="sb" data-sb="enter leave">
+        <div>
+          <section id="numbers" class="numbers" aria-labelledby="numbers-title">
+            <div class="numbers__blooms" data-m="fade" aria-hidden="true">
+              <img class="numbers__bloom numbers__bloom--right" data-drift="-1" src="/static/assets/proof/proof-bloom-right.png" alt="" />
+              <img class="numbers__bloom numbers__bloom--left" data-drift="1" src="/static/assets/proof/proof-bloom-left.png" alt="" />
+            </div>
+            <div class="numbers__head" data-stage>
+              <div data-m="rise"><p class="badge"><i class="pulse-dot"></i>results</p><h2 id="numbers-title" class="display" data-m="title" data-d="70">Numbers we did <em>not</em> round up.</h2></div>
+              <p class="muted numbers__aside" data-m="fade" data-d="140">Offline retrieval results on the sample knowledge base, straight from the eval runner and the test suite.</p>
+            </div>
+            <i class="hairline" data-m="draw" data-d="210"></i>
+            <ul class="stats">
+              <li class="stat" data-stage>
+                <p class="mono muted" data-m="type" data-d="210">retrieval</p>
+                <p class="stat__num" data-count="100" data-suffix="%">100%</p>
+                <p class="mono muted" data-m="focus" data-d="350">answerable questions that retrieve the right document</p>
+                <div class="stat__visual stat__progress" data-visual="progress"><i></i></div>
+                <p class="stat__pill mono" data-m="rise" data-d="1300">offline eval, 22 questions</p>
+                <i class="stat__tick" data-m="draw"></i>
+                <figure data-stage><blockquote data-m="focus">“'$79' needs keyword search, 'store my battery' needs vectors. Hybrid search handles both.”</blockquote><figcaption><b data-m="focus" data-d="150">hybrid search</b><span class="mono dim" data-m="focus" data-d="220">why two retrievers</span></figcaption></figure>
+              </li>
+              <li class="stat" data-stage>
+                <p class="mono muted" data-m="type" data-d="350">ranking</p>
+                <p class="stat__num" data-count="0.955" data-decimals="3">0.955</p>
+                <p class="mono muted" data-m="focus" data-d="490">mean reciprocal rank of the right document</p>
+                <div class="stat__visual stat__bars" data-visual="bars"></div>
+                <p class="stat__pill mono" data-m="rise" data-d="1560">up from 0.943 after a chunking fix</p>
+                <i class="stat__tick" data-m="draw"></i>
+                <figure data-stage><blockquote data-m="focus">“Tiny title sections matched every query. Folding them into the next section moved the right passage up.”</blockquote><figcaption><b data-m="focus" data-d="150">chunking</b><span class="mono dim" data-m="focus" data-d="220">what changed</span></figcaption></figure>
+              </li>
+              <li class="stat" data-stage>
+                <p class="mono muted" data-m="type" data-d="490">tests</p>
+                <p class="stat__num" data-count="32">32</p>
+                <p class="mono muted" data-m="focus" data-d="630">tests passing, plus pgvector in CI</p>
+                <div class="stat__visual stat__spark" data-visual="spark"></div>
+                <p class="stat__pill mono" data-m="rise" data-d="1580">lint, tests, evals, docker, terraform</p>
+                <i class="stat__tick" data-m="draw"></i>
+                <figure data-stage><blockquote data-m="focus">“If nothing relevant comes back, Claude is never called. No sources, no answer.”</blockquote><figcaption><b data-m="focus" data-d="150">grounding</b><span class="mono dim" data-m="focus" data-d="220">the one rule</span></figcaption></figure>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="gap"></div>
+
+    <!-- ============ 09 Deploy (pricing) ============ -->
+    <section id="deploy" class="deploy" aria-labelledby="deploy-title">
+      <div class="section-head" data-stage>
+        <div class="section-head__main" data-m="rise">
+          <p class="badge"><i class="pulse-dot"></i>deploy</p>
+          <h2 id="deploy-title" class="display" data-m="title" data-d="70">Run it free, <em>ship it</em> when ready.</h2>
+        </div>
+        <p class="section-head__aside" data-m="focus" data-d="140">Offline mode needs no AWS account. When it's time, Terraform builds the whole stack and GitHub Actions deploys every push.</p>
+      </div>
+      <div class="meter glass" data-stage>
+        <div class="meter__left">
+          <p class="mono dim" data-m="type">pick a setup</p>
+          <label class="meter__q" for="meter-range" data-m="focus" data-d="70">Where do you want to run it?</label>
+          <div class="meter__track-wrap">
+            <input id="meter-range" type="range" min="0" max="2" step="0.01" value="0" aria-valuetext="Local, offline" />
+            <span class="meter__track"><i data-fill></i></span>
+            <span class="meter__knob" data-knob><img src="/static/assets/pricing/pricing-knob.svg" alt="" /></span>
+          </div>
+          <ul class="meter__stops mono"><li data-stop="0">local</li><li data-stop="1">docker</li><li data-stop="2">aws</li></ul>
+        </div>
+        <div class="meter__right">
+          <p class="mono dim" data-m="type" data-d="240">your setup</p>
+          <p class="meter__plan" data-plan>Local, offline</p>
+          <p class="meter__cmd mono" data-cmd>python scripts/dev_server.py</p>
+          <i class="meter__rule"></i>
+          <p class="mono muted" data-needs>needs: Python 3.12</p>
+          <a class="pill pill--lg cta" href="https://github.com/RisheDubs/bedrock-rag-chatbot#quick-start-local-no-aws-needed" data-meter-cta>Read the guide</a>
+        </div>
+      </div>
+      <div class="plans">
+        <article class="plan" data-plan-card="0" data-stage>
+          <h3 class="mono muted" data-m="type" data-d="140">local</h3>
+          <p class="plan__price" data-m="focus" data-d="210">$0<span class="mono dim">offline, no AWS</span></p>
+          <span class="plan__tag mono">start here</span>
+          <ul class="plan__list"><li>fake models, real pipeline</li><li>in-memory store</li><li>sample docs pre-loaded</li><li>tests and evals run free</li></ul>
+          <a class="pill pill--lg glass-btn plan__btn" href="/chat">Try the demo</a>
+        </article>
+        <article class="plan" data-plan-card="1" data-stage>
+          <h3 class="mono muted" data-m="type" data-d="210">docker</h3>
+          <p class="plan__price" data-m="focus" data-d="280">$0<span class="mono dim">plus Bedrock tokens if on</span></p>
+          <ul class="plan__list"><li>real PostgreSQL + pgvector</li><li>one docker compose up</li><li>Bedrock optional</li><li>same image as production</li></ul>
+          <a class="pill pill--lg glass-btn plan__btn" href="https://github.com/RisheDubs/bedrock-rag-chatbot#with-postgresql--pgvector-docker">Compose guide</a>
+        </article>
+        <article class="plan" data-plan-card="2" data-stage>
+          <h3 class="mono muted" data-m="type" data-d="280">aws</h3>
+          <p class="plan__price" data-m="focus" data-d="350">~$80<span class="mono dim">a month est., plus tokens</span></p>
+          <ul class="plan__list"><li>CloudFront, ECS Fargate, RDS</li><li>GitHub OIDC deploys</li><li>alarms and token metrics</li><li>automatic rollback</li></ul>
+          <a class="pill pill--lg glass-btn plan__btn" href="https://github.com/RisheDubs/bedrock-rag-chatbot/blob/main/docs/PROJECT_NOTES.md#7-deploying-to-aws">Deploy guide</a>
+        </article>
+      </div>
+    </section>
+
+    <div class="gap"></div>
+
+    <!-- ============ 10 Footer ============ -->
+    <footer id="footer" class="footer" aria-label="Site footer">
+      <div class="footer__glows" aria-hidden="true">
+        <img class="g1" src="/static/assets/footer/footer-bloom.png" alt="" loading="lazy" />
+        <img class="g2" src="/static/assets/footer/footer-aurora-blue.png" alt="" loading="lazy" />
+        <img class="g3" src="/static/assets/footer/footer-aurora-violet.png" alt="" loading="lazy" />
+      </div>
+      <div class="footer__panels" data-stage>
+        <div class="footer__brand" data-m="rise" data-d="50">
+          <svg class="footer__glyph" viewBox="0 0 300 300" aria-hidden="true"><path data-back d="M64 84L124 150L64 216" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".06"/><path data-front d="M124 84L184 150L124 216" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".12"/></svg>
+          <a class="brand" href="/"><span class="logo-tile"><img src="/static/assets/footer/footer-logo-glyph.svg" alt="" /></span>DocuChat</a>
+          <p class="footer__tagline" data-m="focus" data-d="430">Answers from your documents, with the receipts.</p>
+          <i class="footer__panel-rule" data-m="draw" data-d="490"></i>
+          <div class="footer__social" data-m="fade" data-d="540"><span class="mono muted">find me</span><ul><li><a href="https://github.com/RisheDubs" aria-label="GitHub" class="mono">gh</a></li><li><a href="https://www.linkedin.com/in/rishekesh-b-95641120b" aria-label="LinkedIn" class="mono">in</a></li></ul></div>
+        </div>
+        <div class="footer__cta" data-m="rise">
+          <p class="mono footer__eyebrow" data-m="type" data-d="160">what now</p>
+          <h2 class="footer__title"><span data-line>Ask it something <em>hard</em>.</span></h2>
+          <p class="footer__copy" data-m="focus" data-d="260">Try the questions it should refuse, too. It will tell you when the documents don't say.</p>
+          <form class="ask" action="/chat" method="get" data-m="rise" data-d="350">
+            <span class="ask__ring"></span>
+            <label class="sr-only" for="footer-q">Your question</label>
+            <input id="footer-q" name="q" type="text" required maxlength="2000" placeholder="Ask a question" autocomplete="off" />
+            <button type="submit">Ask<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </form>
+        </div>
+      </div>
+      <ul class="footer__status mono muted" data-stage>
+        <li><i data-status-dot></i><span data-footer-status>checking status</span></li>
+        <li><i data-status-dot></i><span data-doc-count>documents indexed</span></li>
+        <li><i data-status-dot></i><span>answers stream with citations</span></li>
+      </ul>
+      <div class="footer__bottom" data-stage>
+        <i class="hairline" data-m="draw"></i>
+        <div class="footer__company" data-m="rise" data-d="40">
+          <span class="logo-tile logo-tile--sm"><img src="/static/assets/footer/footer-labs-glyph.svg" alt="" /></span>
+          <b>Built by Rishekesh B</b>
+          <p class="muted">Freelance AWS cloud and generative AI engineer, Melbourne.</p>
+          <p class="mono dim">FastAPI / Bedrock / pgvector / Terraform</p>
+        </div>
+        <nav class="footer__cols" aria-label="Footer">
+          <div data-m="rise" data-d="100"><p class="mono dim">product</p><ul><li><a href="/chat">Chat demo</a></li><li><a href="#features">How it works</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#evals">Evals</a></li></ul></div>
+          <div data-m="rise" data-d="150"><p class="mono dim">code</p><ul><li><a href="https://github.com/RisheDubs/bedrock-rag-chatbot">GitHub</a></li><li><a href="/docs">API docs</a></li><li><a href="https://github.com/RisheDubs/bedrock-rag-chatbot/blob/main/docs/architecture.md">Diagrams</a></li></ul></div>
+          <div data-m="rise" data-d="200"><p class="mono dim">deploy</p><ul><li><a href="#deploy">Options</a></li><li><a href="https://github.com/RisheDubs/bedrock-rag-chatbot/blob/main/docs/PROJECT_NOTES.md">Project notes</a></li></ul></div>
+          <div data-m="rise" data-d="250"><p class="mono dim">credits</p><ul><li><a href="https://www.getlayers.ai/?via=rishekesh" rel="sponsored noopener" target="_blank">Design: GetLayers</a></li><li><a href="https://github.com/RisheDubs/bedrock-rag-chatbot/blob/main/LICENSE">MIT license</a></li></ul></div>
+        </nav>
+        <i class="hairline" data-m="draw" data-d="300"></i>
+        <div class="footer__legal mono dim" data-m="fade" data-d="380"><span>2026, MIT licensed</span><span>design from <a class="footer__credit" href="https://www.getlayers.ai/?via=rishekesh" rel="sponsored noopener" target="_blank">GetLayers</a> (affiliate link) / built in Melbourne</span></div>
+      </div>
+    </footer>
+  </main>
+  </div>
+
+  <script type="module" src="/static/site/landing.js"></script>
+</body>
+</html>

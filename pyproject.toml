@@ -1,0 +1,17 @@
+[project]
+name = "bedrock-rag-chatbot"
+version = "1.0.0"
+description = "Chat with your documents: FastAPI + Amazon Bedrock (Claude + Titan) + pgvector"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["B008"]  # FastAPI uses function calls in argument defaults (Depends, File, Form)
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

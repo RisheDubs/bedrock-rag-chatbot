@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (git-ignored) and edit.
+github_repository = "RisheDubs/bedrock-rag-chatbot"
+region            = "ap-southeast-2"
+alarm_email       = ""   # your email, to get CloudWatch alarm notifications
+
+# chat_model_id   = "anthropic.claude-opus-5-5"
+# desired_count   = 1    # 0 pauses the app between demos

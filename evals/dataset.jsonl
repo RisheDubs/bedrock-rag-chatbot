@@ -1,0 +1,25 @@
+{"id": "returns-window", "question": "How long do I have to return a bike?", "expected_title": "Returns And Refunds", "must_include": ["30 days"], "answerable": true}
+{"id": "returns-km", "question": "Can I still return my bike if I've ridden it 80 km?", "expected_title": "Returns And Refunds", "must_include": ["50"], "answerable": true}
+{"id": "returns-accessories", "question": "What is the return window for unused accessories and clothing?", "expected_title": "Returns And Refunds", "must_include": ["60 days"], "answerable": true}
+{"id": "returns-custom", "question": "Can I return a custom-built bike?", "expected_title": "Returns And Refunds", "must_include": ["not returnable"], "answerable": true}
+{"id": "refund-time", "question": "How quickly will I get my refund once the return arrives?", "expected_title": "Returns And Refunds", "must_include": ["5 business days"], "answerable": true}
+{"id": "restocking-fee", "question": "Is there a restocking fee for returning an e-bike?", "expected_title": "Returns And Refunds", "must_include": ["10%"], "answerable": true}
+{"id": "warranty-frame", "question": "How long is the warranty on an aluminium frame?", "expected_title": "Warranty", "must_include": ["lifetime"], "answerable": true}
+{"id": "warranty-carbon", "question": "What warranty do carbon frames have?", "expected_title": "Warranty", "must_include": ["7 years"], "answerable": true}
+{"id": "warranty-battery", "question": "How long is an e-bike battery covered under warranty?", "expected_title": "Warranty", "must_include": ["800"], "answerable": true}
+{"id": "warranty-tyres", "question": "Are worn tyres and brake pads covered by the warranty?", "expected_title": "Warranty", "must_include": ["not covered"], "answerable": true}
+{"id": "warranty-transfer", "question": "If I buy a second-hand Acme bike, does the frame warranty transfer to me?", "expected_title": "Warranty", "must_include": ["not transferable"], "answerable": true}
+{"id": "shipping-free", "question": "When is standard shipping free?", "expected_title": "Shipping And Delivery", "must_include": ["$150"], "answerable": true}
+{"id": "shipping-express-bike", "question": "How much does express shipping cost for a bike?", "expected_title": "Shipping And Delivery", "must_include": ["$79"], "answerable": true}
+{"id": "shipping-nz", "question": "Can you ship an e-bike to New Zealand?", "expected_title": "Shipping And Delivery", "must_include": ["battery"], "answerable": true}
+{"id": "assembly", "question": "Does the bike arrive assembled?", "expected_title": "Shipping And Delivery", "must_include": ["90%"], "answerable": true}
+{"id": "battery-charge-time", "question": "How long does it take to fully charge the 500 Wh battery?", "expected_title": "Ebike Battery Care", "must_include": ["4.5 hours"], "answerable": true}
+{"id": "battery-winter-storage", "question": "How should I store my e-bike battery over winter?", "expected_title": "Ebike Battery Care", "must_include": ["60%"], "answerable": true}
+{"id": "battery-range", "question": "What range does the Acme Volt get on a full charge?", "expected_title": "Ebike Battery Care", "must_include": ["120 km"], "answerable": true}
+{"id": "battery-swollen", "question": "My battery looks swollen. What should I do?", "expected_title": "Ebike Battery Care", "must_include": ["contact"], "answerable": true}
+{"id": "plan-gold", "question": "What does the Gold service plan include?", "expected_title": "Service Plans", "must_include": ["two full services"], "answerable": true}
+{"id": "plan-ebike-price", "question": "How much is the E-bike Care plan per year?", "expected_title": "Service Plans", "must_include": ["$249"], "answerable": true}
+{"id": "first-service", "question": "When should I get my free first service?", "expected_title": "Service Plans", "must_include": ["90 days"], "answerable": true}
+{"id": "unanswerable-stores", "question": "What time does the Perth store open on Sundays?", "expected_title": null, "must_include": [], "answerable": false}
+{"id": "unanswerable-finance", "question": "Do you offer interest-free payment plans?", "expected_title": null, "must_include": [], "answerable": false}
+{"id": "unanswerable-ceo", "question": "Who is the CEO of Acme Cycles?", "expected_title": null, "must_include": [], "answerable": false}
