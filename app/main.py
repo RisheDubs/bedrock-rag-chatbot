@@ -15,7 +15,7 @@ from .config import Settings, get_settings
 from .loaders import SUPPORTED_EXTENSIONS, UnsupportedFileError
 from .observability import configure_logging
 from .providers import ChatMessage, ChatModel, Embedder, ProviderError
-from .rag import Answer, DuplicateDocument, RagService, Source
+from .rag import Answer, DocumentTooLarge, DuplicateDocument, RagService, Source
 from .ratelimit import RateLimiter
 from .schemas import (
     AppConfigOut,
@@ -23,6 +23,15 @@ from .schemas import (
     ChatResponse,
     DocumentOut,
     SourceOut,
+)
+from .security import (
+    BodySizeLimitMiddleware,
+    BudgetedChatModel,
+    DailyBudget,
+    SecurityHeadersMiddleware,
+    build_csp,
+    client_ip,
+    inline_script_hashes,
 )
 from .store import Document, VectorStore
 
@@ -97,12 +106,20 @@ def _sse(event: str, data) -> str:
     return f"event: {event}\ndata: {json.dumps(data, default=str)}\n\n"
 
 
-def client_ip(request: Request) -> str:
-    # CloudFront and the ALB put the viewer's address first in X-Forwarded-For.
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+def cap_history(turns: list[ChatMessage], max_chars: int) -> list[ChatMessage]:
+    """Keep the most recent turns that fit in `max_chars`.
+
+    History comes from the client, so it is untrusted: without a cap, every
+    request could ship a huge fake transcript to the model at our expense.
+    """
+    kept: list[ChatMessage] = []
+    total = 0
+    for turn in reversed(turns):
+        total += len(turn.content)
+        if total > max_chars:
+            break
+        kept.append(turn)
+    return list(reversed(kept))
 
 
 def seed_documents(rag: RagService, folder: Path) -> None:
@@ -136,8 +153,10 @@ def create_app(
             embedder or default_embedder,
             chat or default_chat,
         )
+    chat = BudgetedChatModel(chat, DailyBudget(settings.max_chat_calls_per_day))
     rag = RagService(settings, store, embedder, chat)
     limiter = RateLimiter(settings.rate_limit_per_minute)
+    admin_failures = RateLimiter(settings.admin_failures_per_15min, window_seconds=900)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -153,22 +172,47 @@ def create_app(
         if close:
             close()
 
-    app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
+    app = FastAPI(
+        title=settings.app_name,
+        version="1.0.0",
+        lifespan=lifespan,
+        docs_url="/docs" if settings.docs_enabled else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if settings.docs_enabled else None,
+    )
     app.state.rag = rag
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        json_limit=settings.max_json_body_kb * 1024,
+        upload_limit=settings.max_upload_mb * 1024 * 1024 + 64 * 1024,  # + multipart overhead
+    )
+    csp = build_csp(inline_script_hashes(STATIC_DIR / "index.html", STATIC_DIR / "chat.html"))
+    app.add_middleware(SecurityHeadersMiddleware, csp=csp)
 
     # ---------- dependencies ----------
 
     def rate_limited(request: Request) -> None:
-        allowed, retry_after = limiter.allow(client_ip(request))
+        allowed, retry_after = limiter.allow(client_ip(request, settings.trusted_proxy_hops))
         if not allowed:
             raise HTTPException(
                 429, "Too many questions. Please wait a moment.", {"Retry-After": str(retry_after)}
             )
 
-    def require_admin(x_admin_key: str | None = Header(default=None)) -> None:
+    def require_admin(request: Request, x_admin_key: str | None = Header(default=None)) -> None:
         if not settings.admin_api_key:
             raise HTTPException(503, "Document uploads are disabled (ADMIN_API_KEY is not set).")
-        if not x_admin_key or not hmac.compare_digest(x_admin_key, settings.admin_api_key):
+        ip = client_ip(request, settings.trusted_proxy_hops)
+        # after too many wrong keys, refuse every attempt for a while (brute-force lockout)
+        wait = admin_failures.blocked(ip)
+        if wait:
+            raise HTTPException(
+                429, "Too many failed attempts. Try again later.", {"Retry-After": str(wait)}
+            )
+        if not x_admin_key or not hmac.compare_digest(
+            x_admin_key.encode(), settings.admin_api_key.encode()
+        ):
+            admin_failures.allow(ip)
+            log.warning("admin key rejected", extra={"client_ip": ip})
             raise HTTPException(401, "Invalid or missing admin key.")
 
     def validate_question(body: ChatRequest) -> ChatRequest:
@@ -216,9 +260,12 @@ def create_app(
         data = file.file.read(max_bytes + 1)
         if len(data) > max_bytes:
             raise HTTPException(413, f"File is larger than {settings.max_upload_mb} MB.")
-        filename = file.filename or "upload.txt"
+        filename = Path(file.filename or "upload.txt").name[:200]
+        title = (title or "").strip()[:200] or None
         try:
-            doc = rag.ingest_bytes(filename, data, title=title or None)
+            doc = rag.ingest_bytes(filename, data, title=title)
+        except DocumentTooLarge as exc:
+            raise HTTPException(413, str(exc)) from exc
         except UnsupportedFileError as exc:
             raise HTTPException(415, str(exc)) from exc
         except DuplicateDocument as exc:
@@ -235,7 +282,8 @@ def create_app(
             raise HTTPException(404, "Document not found.")
 
     def _history(body: ChatRequest) -> list[ChatMessage]:
-        return [ChatMessage(t.role, t.content) for t in body.history]
+        turns = [ChatMessage(t.role, t.content) for t in body.history]
+        return cap_history(turns, settings.max_history_chars)
 
     @app.post("/api/chat", response_model=ChatResponse, dependencies=[Depends(rate_limited)])
     def chat_endpoint(body: ChatRequest = Depends(validate_question)) -> ChatResponse:

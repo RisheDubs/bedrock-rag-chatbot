@@ -55,6 +55,15 @@ resource "aws_ecs_task_definition" "app" {
     essential    = true
     portMappings = [{ containerPort = 8000, protocol = "tcp" }]
 
+    # Hardening: nothing in the image can be modified at runtime, no Linux
+    # capabilities, a real init process; uploads spool to the scratch /tmp volume.
+    readonlyRootFilesystem = true
+    linuxParameters = {
+      capabilities       = { drop = ["ALL"] }
+      initProcessEnabled = true
+    }
+    mountPoints = [{ sourceVolume = "tmp", containerPath = "/tmp", readOnly = false }]
+
     environment = [
       { name = "LLM_PROVIDER", value = "bedrock" },
       { name = "VECTOR_STORE", value = "pgvector" },
@@ -69,6 +78,9 @@ resource "aws_ecs_task_definition" "app" {
       { name = "DB_SSLMODE", value = "require" },
       { name = "RATE_LIMIT_PER_MINUTE", value = tostring(var.rate_limit_per_minute) },
       { name = "SEED_DOCS_DIR", value = "/srv/sample_docs" }, # demo docs on first start
+      # CloudFront and the ALB each append to X-Forwarded-For: the client is 2 from the right
+      { name = "TRUSTED_PROXY_HOPS", value = "2" },
+      { name = "MAX_CHAT_CALLS_PER_DAY", value = tostring(var.max_chat_calls_per_day) },
     ]
 
     secrets = [
@@ -86,6 +98,11 @@ resource "aws_ecs_task_definition" "app" {
       }
     }
   }])
+
+  # Fargate ephemeral scratch space, mounted at /tmp (the root filesystem is read-only)
+  volume {
+    name = "tmp"
+  }
 
   depends_on = [aws_secretsmanager_secret_version.db, aws_secretsmanager_secret_version.admin_api_key]
 }

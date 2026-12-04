@@ -411,9 +411,9 @@ svg.ico path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-line
 .faces li { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin-right: -0.5rem; border-radius: 50%; border: 1px solid rgba(255,255,255,.12); background: #16171a; font-family: var(--font-serif); font-style: italic; font-size: 1.75rem; color: var(--foreground-muted); opacity: 0; }
 .widget__count { display: flex; align-items: baseline; gap: 0.5rem; }
 .widget__count b { font-weight: 500; font-size: 2rem; line-height: 2.5rem; letter-spacing: -0.0625rem; }
-.testbars { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 0.5rem; }
+.testbars { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
 .testbars li { display: grid; grid-template-columns: 5.5rem 1fr 1.5rem; align-items: center; gap: 0.75rem; }
-.testbars i { height: 0.5rem; border-radius: 999px; background: linear-gradient(to right, rgba(200,247,81,.35), rgba(200,247,81,.95)); width: calc(var(--v) * 300% * var(--g, 0)); max-width: 100%; }
+.testbars i { height: 0.5rem; border-radius: 999px; background: linear-gradient(to right, rgba(200,247,81,.35), rgba(200,247,81,.95)); width: calc(var(--v) * 100% * var(--g, 0)); }
 .testbars b { font-weight: 400; text-align: right; }
 .map { width: 100%; height: auto; margin-top: 0.25rem; }
 .map ellipse { fill: rgba(166,166,166,.38); }

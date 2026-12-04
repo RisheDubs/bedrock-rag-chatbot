@@ -18,7 +18,7 @@ DocuChat lets a business upload its documents (policies, manuals, FAQs) and give
 |---|---|
 | App code (FastAPI, RAG pipeline) | ✅ Built and running locally in offline mode |
 | Frontend (landing `/` + chat `/chat`) | ✅ Checked in the browser at 1440, 768 and 375 px, with and without reduced motion |
-| Unit/API/provider tests | ✅ 32 passing locally |
+| Unit, API, provider and security tests | ✅ 51 passing locally |
 | pgvector integration test | ⚠️ Written; runs in CI (Postgres service container). Not run locally: no Docker or Postgres on this machine |
 | Offline evals | ✅ hit@5 = 100%, MRR = 0.955 |
 | Bedrock calls (Claude + Titan) | ⚠️ Code paths unit-tested with stubbed AWS clients, **but no real AWS call has been made yet**. First real test: `LLM_PROVIDER=bedrock python -m evals.run_evals` |

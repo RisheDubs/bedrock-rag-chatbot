@@ -88,7 +88,7 @@
         <div class="hero__copy">
           <p class="hero__chip mono" data-hero="chip"><i></i><span data-hero="chip-text">open source / FastAPI + Amazon Bedrock</span></p>
           <h1 id="hero-title" class="display hero__title" data-hero="title">Your documents, <em>answering</em> back.</h1>
-          <p class="hero__sub" data-hero="sub">Upload your policies, manuals and FAQs. DocuChat answers questions from them alone, cites every fact, and says so when it doesn't know.</p>
+          <p class="hero__sub" data-hero="sub">I built a chatbot that answers from your own documents and nothing else. It cites every fact, and it tells you when the documents don't say.</p>
           <div class="hero__actions" data-hero="actions">
             <a class="pill pill--lg cta" href="/chat">Try the demo</a>
             <a class="pill pill--lg glass-btn" href="https://github.com/RisheDubs/bedrock-rag-chatbot"><img src="/static/assets/hero/hero-play-icon.svg" alt="" width="16" height="16" />Read the code</a>
@@ -197,7 +197,7 @@
                 <p class="badge"><i class="pulse-dot"></i>how it works</p>
                 <h2 id="features-title" class="display" data-m="title" data-d="70">Search twice, <em>answer</em> once.</h2>
               </div>
-              <p class="section-head__aside" data-m="focus" data-d="140">Every question runs a search by meaning and a search by exact words, merges the two, and hands only the best passages to Claude.</p>
+              <p class="section-head__aside" data-m="focus" data-d="140">I run every question through two searches, one by meaning and one by exact words, merge the results, and give Claude only the best passages.</p>
             </div>
             <i class="hairline" data-m="draw"></i>
 
@@ -205,7 +205,7 @@
               <div class="feature__copy" data-m="rise">
                 <p class="feature__index mono" data-roll="01">01</p>
                 <h3 data-m="focus" data-d="70">Hybrid retrieval</h3>
-                <p class="muted" data-m="focus" data-d="140">Titan turns the question into a vector, pgvector finds passages that mean the same thing, and Postgres full-text finds the exact words: prices, plan names, product codes.</p>
+                <p class="muted" data-m="focus" data-d="140">Searching by meaning alone misses things like "$79" or "Gold plan". So I pair pgvector's meaning search with Postgres full-text search for the exact words, and let the two vote.</p>
               </div>
               <figure class="card trace" data-m="rise" data-d="70" data-card="trace">
                 <div class="card__head"><span class="mono" data-type-loop>question 41982</span><span class="mono dim" data-type-loop2>"how long do I have to return a bike?"</span></div>
@@ -224,7 +224,7 @@
               <div class="feature__copy" data-m="rise">
                 <p class="feature__index mono" data-roll="02">02</p>
                 <h3 data-m="focus" data-d="70">Every fact, cited</h3>
-                <p class="muted" data-m="focus" data-d="140">Answers stream in token by token with numbered citations. Click one and you see the exact passage it came from, so nobody has to take the bot's word for it.</p>
+                <p class="muted" data-m="focus" data-d="140">Answers stream in word by word with numbered citations. Click one and you see the passage it came from. I didn't want anyone to have to take a bot's word for it.</p>
               </div>
               <figure class="card answer" data-m="rise" data-d="70" data-card="answer">
                 <div class="card__head"><b>#support</b><span class="mono dim">today</span></div>
@@ -250,7 +250,7 @@
               <div class="feature__copy" data-m="rise">
                 <p class="feature__index mono" data-roll="03">03</p>
                 <h3 data-m="focus" data-d="70">Measured, not guessed</h3>
-                <p class="muted" data-m="focus" data-d="140">A 25-question eval set covers every sample document, plus three questions it should refuse. It runs in CI on every push, so a change that hurts retrieval fails the build.</p>
+                <p class="muted" data-m="focus" data-d="140">I wrote 25 test questions covering every sample document, plus three it should refuse. They run on every push, so if I ever make retrieval worse, the build fails.</p>
               </div>
               <figure class="card chart" data-m="rise" data-d="70" data-card="chart">
                 <div class="card__head"><span class="mono dim">eval questions per topic</span><span class="mono muted">25 total</span></div>
@@ -299,12 +299,12 @@
                 <p class="badge"><i class="pulse-dot"></i>architecture</p>
                 <h2 id="arch-title" class="display" data-m="title" data-d="70"><em>Boring</em> infrastructure, on purpose.</h2>
               </div>
-              <p class="section-head__aside" data-m="focus" data-d="140">Infrastructure as code, short-lived credentials, secrets kept out of the image, and alarms on the things that actually break.</p>
+              <p class="section-head__aside" data-m="focus" data-d="140">I kept the infrastructure deliberately plain: all of it in Terraform, no stored keys, secrets kept out of the image, and alarms on the things that actually break.</p>
             </div>
             <div class="arch__cards">
               <article class="glass-card" data-stage>
                 <h3 data-m="focus" data-d="140">One app, four services</h3>
-                <p class="muted" data-m="focus" data-d="210">A single FastAPI container on ECS Fargate talks to Claude, Titan, Postgres and Secrets Manager. Nothing else to run.</p>
+                <p class="muted" data-m="focus" data-d="210">It's one FastAPI container on ECS Fargate, talking to Claude, Titan, Postgres and Secrets Manager. There's nothing else to keep running.</p>
                 <div class="hub-art" data-hub>
                   <p class="mono dim hub-art__label" data-m="type" data-d="140">one container, every dependency</p>
                   <div class="hub">
@@ -329,7 +329,7 @@
               </article>
               <article class="glass-card" data-stage>
                 <h3 data-m="focus" data-d="210">Locked down by default</h3>
-                <p class="muted" data-m="focus" data-d="280">No AWS keys anywhere, a database nobody can reach from the internet, and deploys that roll themselves back.</p>
+                <p class="muted" data-m="focus" data-d="280">I don't store AWS keys anywhere, the database can't be reached from the internet, and a bad deploy rolls itself back.</p>
                 <div class="lanes-art" data-lanes>
                   <p class="mono dim" data-m="type" data-d="210">what an attacker finds in the repo</p>
                   <ul class="lanes">
@@ -356,7 +356,7 @@
                 <p class="badge"><i class="pulse-dot"></i>evals</p>
                 <h2 id="evals-title" class="display" data-m="title" data-d="70">Every push, <em>measured</em>.</h2>
               </div>
-              <p class="section-head__aside" data-m="focus" data-d="140">The eval set runs in CI against a real pgvector database. These are the offline numbers; the same runner scores Claude's answers with Bedrock.</p>
+              <p class="section-head__aside" data-m="focus" data-d="140">My eval set runs on every push against a real pgvector database. These are my offline numbers; the same runner scores Claude's answers once I point it at Bedrock.</p>
             </div>
             <div class="widgets" data-stage>
               <article class="widget widget--grid" data-m="rise" data-d="140">
@@ -379,11 +379,12 @@
               <article class="widget" data-m="rise" data-d="350">
                 <p class="mono dim" data-m="type" data-d="500">tests on every push</p>
                 <ul class="testbars" data-testbars>
-                  <li><span class="mono dim">api</span><i style="--v:.31"></i><b class="mono">10</b></li>
-                  <li><span class="mono dim">chunking</span><i style="--v:.22"></i><b class="mono">7</b></li>
-                  <li><span class="mono dim">rag</span><i style="--v:.19"></i><b class="mono">6</b></li>
-                  <li><span class="mono dim">retrieval</span><i style="--v:.16"></i><b class="mono">5</b></li>
-                  <li><span class="mono dim">bedrock</span><i style="--v:.13"></i><b class="mono">4</b></li>
+                  <li><span class="mono dim">security</span><i style="--v:1.00"></i><b class="mono">19</b></li>
+                  <li><span class="mono dim">api</span><i style="--v:0.53"></i><b class="mono">10</b></li>
+                  <li><span class="mono dim">chunking</span><i style="--v:0.37"></i><b class="mono">7</b></li>
+                  <li><span class="mono dim">rag</span><i style="--v:0.32"></i><b class="mono">6</b></li>
+                  <li><span class="mono dim">retrieval</span><i style="--v:0.26"></i><b class="mono">5</b></li>
+                  <li><span class="mono dim">bedrock</span><i style="--v:0.21"></i><b class="mono">4</b></li>
                 </ul>
                 <p class="mono dim">+1 pgvector integration test in CI</p>
               </article>
@@ -392,7 +393,7 @@
                 <svg class="map" data-map viewBox="0 0 366 132" role="img" aria-label="Dot map with the default deploy region, Sydney (ap-southeast-2)"></svg>
                 <p class="map__pin" data-pin style="left:308px;top:129px"><i></i></p>
                 <p class="map__label mono">syd</p>
-                <p class="muted" data-m="focus" data-d="640">Deploys to the AWS region you choose. Default: Sydney.</p>
+                <p class="muted" data-m="focus" data-d="640">I deploy to Sydney by default, close to home. Any AWS region works.</p>
               </article>
             </div>
           </section>
@@ -410,8 +411,8 @@
               <img class="numbers__bloom numbers__bloom--left" data-drift="1" src="/static/assets/proof/proof-bloom-left.png" alt="" />
             </div>
             <div class="numbers__head" data-stage>
-              <div data-m="rise"><p class="badge"><i class="pulse-dot"></i>results</p><h2 id="numbers-title" class="display" data-m="title" data-d="70">Numbers we did <em>not</em> round up.</h2></div>
-              <p class="muted numbers__aside" data-m="fade" data-d="140">Offline retrieval results on the sample knowledge base, straight from the eval runner and the test suite.</p>
+              <div data-m="rise"><p class="badge"><i class="pulse-dot"></i>results</p><h2 id="numbers-title" class="display" data-m="title" data-d="70">Numbers I did <em>not</em> round up.</h2></div>
+              <p class="muted numbers__aside" data-m="fade" data-d="140">These come straight from my eval runner and test suite, run offline on the sample knowledge base.</p>
             </div>
             <i class="hairline" data-m="draw" data-d="210"></i>
             <ul class="stats">
@@ -422,7 +423,7 @@
                 <div class="stat__visual stat__progress" data-visual="progress"><i></i></div>
                 <p class="stat__pill mono" data-m="rise" data-d="1300">offline eval, 22 questions</p>
                 <i class="stat__tick" data-m="draw"></i>
-                <figure data-stage><blockquote data-m="focus">“'$79' needs keyword search, 'store my battery' needs vectors. Hybrid search handles both.”</blockquote><figcaption><b data-m="focus" data-d="150">hybrid search</b><span class="mono dim" data-m="focus" data-d="220">why two retrievers</span></figcaption></figure>
+                <figure data-stage><blockquote data-m="focus">“"$79" needs keyword search and "store my battery" needs vectors, so I use both.”</blockquote><figcaption><b data-m="focus" data-d="150">hybrid search</b><span class="mono dim" data-m="focus" data-d="220">why I search twice</span></figcaption></figure>
               </li>
               <li class="stat" data-stage>
                 <p class="mono muted" data-m="type" data-d="350">ranking</p>
@@ -431,16 +432,16 @@
                 <div class="stat__visual stat__bars" data-visual="bars"></div>
                 <p class="stat__pill mono" data-m="rise" data-d="1560">up from 0.943 after a chunking fix</p>
                 <i class="stat__tick" data-m="draw"></i>
-                <figure data-stage><blockquote data-m="focus">“Tiny title sections matched every query. Folding them into the next section moved the right passage up.”</blockquote><figcaption><b data-m="focus" data-d="150">chunking</b><span class="mono dim" data-m="focus" data-d="220">what changed</span></figcaption></figure>
+                <figure data-stage><blockquote data-m="focus">“The tiny title sections were matching every question. Once I folded them into the next section, the right passage moved up.”</blockquote><figcaption><b data-m="focus" data-d="150">chunking</b><span class="mono dim" data-m="focus" data-d="220">what changed</span></figcaption></figure>
               </li>
               <li class="stat" data-stage>
                 <p class="mono muted" data-m="type" data-d="490">tests</p>
-                <p class="stat__num" data-count="32">32</p>
+                <p class="stat__num" data-count="51">51</p>
                 <p class="mono muted" data-m="focus" data-d="630">tests passing, plus pgvector in CI</p>
                 <div class="stat__visual stat__spark" data-visual="spark"></div>
                 <p class="stat__pill mono" data-m="rise" data-d="1580">lint, tests, evals, docker, terraform</p>
                 <i class="stat__tick" data-m="draw"></i>
-                <figure data-stage><blockquote data-m="focus">“If nothing relevant comes back, Claude is never called. No sources, no answer.”</blockquote><figcaption><b data-m="focus" data-d="150">grounding</b><span class="mono dim" data-m="focus" data-d="220">the one rule</span></figcaption></figure>
+                <figure data-stage><blockquote data-m="focus">“My one hard rule: if nothing relevant comes back, I don't call Claude. No sources, no answer.”</blockquote><figcaption><b data-m="focus" data-d="150">grounding</b><span class="mono dim" data-m="focus" data-d="220">my one rule</span></figcaption></figure>
               </li>
             </ul>
           </section>
@@ -457,7 +458,7 @@
           <p class="badge"><i class="pulse-dot"></i>deploy</p>
           <h2 id="deploy-title" class="display" data-m="title" data-d="70">Run it free, <em>ship it</em> when ready.</h2>
         </div>
-        <p class="section-head__aside" data-m="focus" data-d="140">Offline mode needs no AWS account. When it's time, Terraform builds the whole stack and GitHub Actions deploys every push.</p>
+        <p class="section-head__aside" data-m="focus" data-d="140">It runs free on a laptop with no AWS account. When I want it live, Terraform builds the whole stack and GitHub Actions deploys every push.</p>
       </div>
       <div class="meter glass" data-stage>
         <div class="meter__left">
@@ -522,7 +523,7 @@
         <div class="footer__cta" data-m="rise">
           <p class="mono footer__eyebrow" data-m="type" data-d="160">what now</p>
           <h2 class="footer__title"><span data-line>Ask it something <em>hard</em>.</span></h2>
-          <p class="footer__copy" data-m="focus" data-d="260">Try the questions it should refuse, too. It will tell you when the documents don't say.</p>
+          <p class="footer__copy" data-m="focus" data-d="260">Try the questions it should refuse, too. I built it to tell you when the documents don't say.</p>
           <form class="ask" action="/chat" method="get" data-m="rise" data-d="350">
             <span class="ask__ring"></span>
             <label class="sr-only" for="footer-q">Your question</label>
@@ -540,8 +541,8 @@
         <i class="hairline" data-m="draw"></i>
         <div class="footer__company" data-m="rise" data-d="40">
           <span class="logo-tile logo-tile--sm"><img src="/static/assets/footer/footer-labs-glyph.svg" alt="" /></span>
-          <b>Built by Rishekesh B</b>
-          <p class="muted">Freelance AWS cloud and generative AI engineer, Melbourne.</p>
+          <b>Hi, I'm Rishekesh</b>
+          <p class="muted">I'm a freelance AWS cloud and generative AI engineer in Melbourne, and I can build something like this for you.</p>
           <p class="mono dim">FastAPI / Bedrock / pgvector / Terraform</p>
         </div>
         <nav class="footer__cols" aria-label="Footer">

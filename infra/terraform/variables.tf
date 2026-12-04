@@ -74,6 +74,24 @@ variable "rate_limit_per_minute" {
   default = 20
 }
 
+variable "max_chat_calls_per_day" {
+  description = "Cost circuit breaker: model calls allowed per day per task (0 = no cap)."
+  type        = number
+  default     = 2000
+}
+
+variable "enable_waf" {
+  description = "Put AWS WAF in front of CloudFront (rate limiting + AWS managed rules). Adds roughly US$8-10/month."
+  type        = bool
+  default     = false
+}
+
+variable "waf_requests_per_5min" {
+  description = "WAF rate limit: requests per client IP per 5 minutes before it is blocked."
+  type        = number
+  default     = 300
+}
+
 variable "log_retention_days" {
   type    = number
   default = 14

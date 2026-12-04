@@ -50,6 +50,22 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 20
     max_question_chars: int = 2000
     max_upload_mb: int = 10
+    # Request bodies above this are refused before they are read (uploads get max_upload_mb).
+    max_json_body_kb: int = 64
+    # Conversation history the client may send back, in total characters.
+    max_history_chars: int = 6000
+    # Upload limits: PDF pages and chunks per document (bounds parsing and embedding cost).
+    max_pdf_pages: int = 300
+    max_chunks_per_document: int = 1500
+    # Failed admin-key attempts allowed per client in 15 minutes before a lockout.
+    admin_failures_per_15min: int = 10
+    # Hard cap on model calls per day across the whole process (0 = no cap): a cost circuit breaker.
+    max_chat_calls_per_day: int = 2000
+    # Proxies in front of the app that append to X-Forwarded-For (CloudFront + ALB = 2).
+    # 0 = use the socket address and ignore the header (safe default for local runs).
+    trusted_proxy_hops: int = 0
+    # Interactive API docs at /docs and /openapi.json.
+    docs_enabled: bool = True
 
     @property
     def dsn(self) -> str:

@@ -10,7 +10,7 @@ from html import escape
 
 from .chunking import chunk_text
 from .config import Settings
-from .loaders import extract_text, title_from_filename
+from .loaders import UnsupportedFileError, extract_text, title_from_filename
 from .providers import ChatMessage, ChatModel, ChatResult, Embedder, StreamEvent
 from .retrieval import HybridRetriever
 from .store import Document, ScoredChunk, VectorStore
@@ -64,6 +64,18 @@ class Answer:
     latency_ms: int = 0
 
 
+class DocumentTooLarge(UnsupportedFileError):
+    pass
+
+
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def clean_text(text: str) -> str:
+    """Drop control characters (keeps tabs and newlines)."""
+    return _CONTROL.sub("", text)
+
+
 class DuplicateDocument(Exception):
     def __init__(self, document: Document) -> None:
         super().__init__(document.title)
@@ -71,10 +83,14 @@ class DuplicateDocument(Exception):
 
 
 def build_user_message(question: str, sources: list[Source]) -> str:
+    # Escape everything we did not write ourselves, so neither a document nor the
+    # question can close a <source> block or forge a new one.
     blocks = "\n".join(
-        f'<source id="{s.n}" title="{escape(s.title, quote=True)}">\n{s.content}\n</source>'
+        f'<source id="{s.n}" title="{escape(s.title, quote=True)}">\n'
+        f"{escape(s.content, quote=False)}\n</source>"
         for s in sources
     )
+    question = escape(clean_text(question), quote=False)
     return f"<sources>\n{blocks}\n</sources>\n\nQuestion: {question}"
 
 
@@ -107,7 +123,7 @@ class RagService:
     # ---------- ingestion ----------
 
     def ingest_bytes(self, filename: str, data: bytes, title: str | None = None) -> Document:
-        text = extract_text(filename, data)
+        text = extract_text(filename, data, max_pdf_pages=self.settings.max_pdf_pages)
         return self.ingest_text(text, title or title_from_filename(filename), source=filename)
 
     def ingest_text(self, text: str, title: str, source: str) -> Document:
@@ -115,7 +131,13 @@ class RagService:
         existing = self.store.find_by_hash(content_hash)
         if existing:
             raise DuplicateDocument(existing)
-        chunks = chunk_text(text, self.settings.chunk_size, self.settings.chunk_overlap)
+        chunks = chunk_text(clean_text(text), self.settings.chunk_size, self.settings.chunk_overlap)
+        limit = self.settings.max_chunks_per_document
+        if limit and len(chunks) > limit:
+            raise DocumentTooLarge(
+                f"Document is too large to index ({len(chunks)} chunks, limit {limit}). "
+                "Split it into smaller files."
+            )
         # Embed the title with each chunk so short chunks keep their context.
         embeddings = self.embedder.embed([f"{title}\n{c}" for c in chunks])
         doc = self.store.add_document(title, source, content_hash, chunks, embeddings)

@@ -1,27 +1,37 @@
 # DocuChat: chat with your documents on AWS Bedrock
 
-A production-style **RAG (retrieval-augmented generation) chatbot**. Upload PDFs, Markdown or text files, then ask questions in plain English. Answers come **only** from your documents, stream in token by token, and every fact carries a **numbered citation** you can click to see the source passage.
+I built DocuChat because "add an AI chatbot that answers from our documents" is one of the most common things businesses ask for, and most demos I'd seen skipped the hard parts: making the answers trustworthy, measuring them, and running the thing safely in the cloud.
 
-Built with **FastAPI**, **Amazon Bedrock** (Claude for answers, Titan Embeddings V2 for search), **PostgreSQL + pgvector**, **Docker**, **Terraform** and **GitHub Actions with OIDC**.
+You upload PDFs, Markdown or text files and ask questions in plain English. The answer streams in word by word, every fact has a numbered citation you can click to see the exact passage it came from, and when the documents don't cover something, it says so instead of making it up.
 
-![DocuChat landing page: a particle stream behind a glass window showing the retrieval flow](docs/screenshot-landing.jpg)
+Under the hood it's FastAPI, Amazon Bedrock (Claude writes the answers, Titan handles the embeddings), PostgreSQL with pgvector, Docker, Terraform and GitHub Actions.
 
-![The chat: an answer with a numbered citation and the source passages](docs/screenshot-chat.jpg)
+![The DocuChat landing page: a particle stream behind a glass window showing how a question flows through retrieval](docs/screenshot-landing.jpg)
 
-> **Live demo:** *add your CloudFront URL here after deploying*  
-> The sample knowledge base is a fictional bike shop, Acme Cycles: returns, warranty, shipping, e-bike battery care and service plans.
+![The chat: an answer with a numbered citation and the source passages underneath](docs/screenshot-chat.jpg)
 
-## Features
+> **Live demo:** *coming soon, once it's deployed.*
+> The sample knowledge base is a made-up bike shop, Acme Cycles, with policies on returns, warranty, shipping, e-bike batteries and service plans. Try asking it something it shouldn't know, like who the CEO is.
 
-- **Hybrid search.** pgvector cosine search (HNSW index) plus PostgreSQL full-text search, merged with **Reciprocal Rank Fusion**. Meaning-based questions and exact terms (prices, plan names, product codes) both work.
-- **Grounded, cited answers.** Claude answers only from the retrieved sources and cites each fact as `[n]`. When the documents don't cover a question, it says so instead of guessing. When nothing relevant is retrieved, no model call is made at all.
-- **Landing page + chat app.** `/` is an animated product page: a WebGL particle stream (three.js + bloom) laid out along the whole page, spring-physics motion, smooth scroll, live status from the API. `/chat` is the app: answers stream over Server-Sent Events with clickable citations, source cards and follow-up memory. Plain HTML/CSS/JS, no build step, responsive down to phones, and it respects reduced-motion settings.
-- **Document management.** Upload PDF/MD/TXT through the UI or API (admin key), SHA-256 de-duplication, delete, and a bulk upload script.
-- **Evaluations.** 25-question eval set with hit@k, MRR, answer checks, citation checks, abstention checks and an optional LLM-as-judge. Runs offline in CI on every push.
-- **Production AWS setup in Terraform.** CloudFront → ALB → ECS Fargate → RDS, Secrets Manager, CloudWatch alarms and token metrics, automatic rollback on failed deploys, and a GitHub Actions OIDC deploy role (no AWS keys in GitHub).
-- **Runs anywhere.** An offline mode (deterministic embeddings plus an extractive stand-in for the LLM, in-memory store) needs no AWS account, so tests, CI and the local demo are free.
+## What I built, and why it works the way it does
 
-## Architecture
+**Two searches instead of one.** Vector search is great at meaning ("how do I store my battery over winter" finds a passage about "storage at 60% charge"), but it's surprisingly bad at exact things like "$79" or "Gold plan". So every question runs a vector search with pgvector *and* a keyword search with Postgres full-text search, and I merge the two lists with Reciprocal Rank Fusion. Passages that both searches agree on rise to the top.
+
+**No sources, no answer.** If nothing relevant comes back from the search, I don't call Claude at all. It just says "I don't know based on the provided documents." That one rule saves money and makes it impossible for the bot to invent an answer to an off-topic question.
+
+**Citations you can check.** Claude has to cite every fact as `[1]`, `[2]` and so on, and I check those numbers against the passages I actually sent, so a citation can never point at something that isn't there.
+
+**I measure it instead of eyeballing it.** I wrote a 25-question eval set that covers every sample document, plus three questions it should refuse. It reports whether the right document was retrieved (hit@5), how high it ranked (MRR), whether the answer contains the expected fact and whether it cited the right source. It runs in CI on every push, so a change that makes retrieval worse fails the build.
+
+The eval caught a real bug early on. Each document starts with a title and a one-line note, and those tiny sections were becoming their own chunks that matched almost every question and pushed the real answers down. I changed the chunker to fold tiny sections into the next one, and MRR went from 0.943 to 0.955.
+
+**A front end that doesn't look like a template.** `/` is an animated landing page with a WebGL particle stream that runs down the whole page, and `/chat` is the actual app. Both are plain HTML, CSS and JavaScript, with no build step. They work on phones and respect the "reduce motion" setting. I adapted the visual design from the Relay template by [GetLayers](https://www.getlayers.ai/?via=rishekesh) (affiliate link) and rewrote all the content for this project.
+
+**Secure by default.** I went through the usual attacks one by one (fake headers to dodge the rate limit, running up the AWS bill, brute-forcing the admin key, huge uploads, prompt injection, script injection) and added a test for each defence. The details are in [SECURITY.md](SECURITY.md).
+
+**Free to run locally.** There's an offline mode with stand-in models and an in-memory store, so the tests, CI and the local demo don't need an AWS account or cost anything.
+
+## How it's deployed
 
 ```mermaid
 flowchart LR
@@ -36,11 +46,13 @@ flowchart LR
     gh[GitHub Actions] -->|OIDC| ecr[ECR] --> ecs
 ```
 
-More detail, including request and ingestion flows: [docs/architecture.md](docs/architecture.md). Design decisions: [pgvector vs Bedrock Knowledge Bases](docs/adr/0001-pgvector-over-bedrock-knowledge-bases.md), [ECS Fargate vs Lambda](docs/adr/0002-ecs-fargate-over-lambda.md).
+Everything is in Terraform. CloudFront gives the demo an HTTPS address and is the only way in. The load balancer refuses anything that didn't come through CloudFront. The app runs on ECS Fargate, and the database sits in private subnets. Passwords live in Secrets Manager. GitHub Actions deploys through OIDC, so there are no AWS keys stored anywhere, and if a new version fails its health checks, ECS rolls it back on its own.
 
-## Quick start (local, no AWS needed)
+I wrote up two of the bigger decisions: [why I used pgvector instead of Bedrock Knowledge Bases](docs/adr/0001-pgvector-over-bedrock-knowledge-bases.md) and [why ECS Fargate instead of Lambda](docs/adr/0002-ecs-fargate-over-lambda.md). The request and ingestion flows are drawn out in [docs/architecture.md](docs/architecture.md).
 
-Requires Python 3.12.
+## Run it yourself
+
+You need Python 3.12. No AWS account required.
 
 ```bash
 python -m venv .venv
@@ -51,16 +63,14 @@ python scripts/dev_server.py    # http://localhost:8010, sample docs pre-loaded
 
 The local admin key for uploads is `change-me-local-admin-key`.
 
-### With real Bedrock models
-
-You need AWS credentials (`aws configure` or `aws sso login`) and access to the chat and embedding models in your region.
+**With the real models:** log in with the AWS CLI (`aws configure` or `aws sso login`), make sure your account has access to Claude and Titan in your region, then:
 
 ```bash
 cp .env.example .env            # then set LLM_PROVIDER=bedrock
 python scripts/dev_server.py
 ```
 
-### With PostgreSQL + pgvector (Docker)
+**With a real Postgres database (Docker):**
 
 ```bash
 docker compose up --build                        # offline models, real pgvector
@@ -71,23 +81,23 @@ python scripts/ingest.py sample_docs --url http://localhost:8000 --admin-key cha
 ## Tests and evals
 
 ```bash
-pytest                                              # 32 tests; pgvector tests need TEST_DATABASE_URL
-python -m evals.run_evals                           # offline: measures retrieval
-LLM_PROVIDER=bedrock python -m evals.run_evals --judge   # real models + LLM judge (costs a little)
+pytest                                                   # 51 tests; the pgvector test needs TEST_DATABASE_URL
+python -m evals.run_evals                                # offline: measures retrieval
+LLM_PROVIDER=bedrock python -m evals.run_evals --judge   # real models plus an AI grader (costs a little)
 ```
 
-Offline results on the sample set (the fake model only measures retrieval; answer quality needs Bedrock):
+These are my offline numbers on the sample set. Offline mode uses a stand-in instead of Claude, so it only measures retrieval. I'll add the Bedrock numbers once I've run them against the real models.
 
-| Metric | Offline (fake models) | Bedrock |
+| Metric | Offline | Bedrock |
 |---|---|---|
-| hit@5 (right document retrieved) | 100% | *run it* |
-| MRR | 0.955 | *run it* |
-| Answer contains the expected fact | n/a | *run it* |
-| Correctly says "I don't know" | n/a | *run it* |
+| Right document in the top 5 (hit@5) | 100% | coming soon |
+| How high it ranks (MRR) | 0.955 | coming soon |
+| Answer contains the expected fact | n/a | coming soon |
+| Says "I don't know" when it should | n/a | coming soon |
 
-## Deploy to AWS
+## Deploying to AWS
 
-Full step-by-step guide: [docs/PROJECT_NOTES.md → Deploying](docs/PROJECT_NOTES.md#7-deploying-to-aws). In short:
+I wrote a step-by-step guide in [docs/PROJECT_NOTES.md](docs/PROJECT_NOTES.md#7-deploying-to-aws). The short version:
 
 ```bash
 cd infra/terraform
@@ -95,43 +105,43 @@ cp terraform.tfvars.example terraform.tfvars   # set github_repository
 terraform init
 terraform apply -var desired_count=0           # 1. all infrastructure, app scaled to zero
 terraform output github_actions_variables      # 2. add these as GitHub repository variables
-#                                                3. run the Deploy workflow once (builds + pushes the image)
+#                                                3. run the Deploy workflow once (builds and pushes the image)
 terraform apply                                # 4. start the app
 terraform output app_url
 ```
 
-No local Docker needed: GitHub Actions builds the image. After that, every push to `main` that passes CI deploys automatically.
+You don't need Docker on your machine, because GitHub Actions builds the image. After that, every push to `main` that passes CI deploys itself.
 
-**Cost:** roughly US$70–90/month while running (ALB, Fargate, RDS, public IPv4), plus Bedrock tokens. Set `desired_count = 0` between demos, or `terraform destroy`. See the notes for the breakdown.
+It costs roughly US$70–90 a month while it's running (load balancer, Fargate, database and public IP addresses), plus whatever Bedrock charges for tokens. Between demos I scale it to zero with `desired_count = 0`, or tear it down with `terraform destroy`.
 
 ## API
 
-| Method | Path | Auth | Purpose |
+| Method | Path | Auth | What it does |
 |---|---|---|---|
-| `POST` | `/api/chat` | rate-limited | Question → JSON answer with sources and citations |
-| `POST` | `/api/chat/stream` | rate-limited | Same, streamed as SSE: `sources`, `delta`…, `done` |
-| `GET` | `/api/documents` | — | List indexed documents |
-| `POST` | `/api/documents` | `X-Admin-Key` | Upload and index a PDF/MD/TXT file |
-| `DELETE` | `/api/documents/{id}` | `X-Admin-Key` | Remove a document and its chunks |
-| `GET` | `/health`, `/ready` | — | Liveness; readiness (checks the database) |
+| `POST` | `/api/chat` | rate-limited | Question in, JSON answer with sources and citations out |
+| `POST` | `/api/chat/stream` | rate-limited | Same, streamed as Server-Sent Events: `sources`, then `delta`s, then `done` |
+| `GET` | `/api/documents` | none | Lists the indexed documents |
+| `POST` | `/api/documents` | `X-Admin-Key` | Uploads and indexes a PDF, Markdown or text file |
+| `DELETE` | `/api/documents/{id}` | `X-Admin-Key` | Removes a document and its chunks |
+| `GET` | `/health`, `/ready` | none | Liveness, and readiness (which checks the database) |
 
-Interactive docs at `/docs`.
+There's an interactive API explorer at `/docs`.
 
-## Project structure
+## Where things are
 
 ```
-app/                FastAPI app, RAG pipeline, providers (Bedrock / offline), stores (pgvector / memory)
-app/static/         index.html (landing), chat.html (app), site/ (engine, stream, styles), assets/
-evals/              eval dataset and runner
-infra/terraform/    AWS infrastructure
-scripts/            dev server, bulk ingest
-tests/              unit, API, provider and pgvector integration tests
-docs/               architecture, ADRs, project notes
+app/                the FastAPI app, retrieval and answering, Bedrock and offline providers, pgvector and in-memory stores
+app/static/         index.html (landing), chat.html (the app), site/ (motion engine, particle stream, styles), assets/
+evals/              the eval questions and the runner
+infra/terraform/    the AWS infrastructure
+scripts/            local dev server and bulk upload
+tests/              unit, API, provider, security and pgvector tests
+docs/               architecture, decision records, my project notes
 ```
 
 ## Credits
 
-The visual design is adapted from the **Relay** template by [GetLayers](https://www.getlayers.ai/) (public domain, Unlicense): its design tokens, motion system, particle-stream shaders and image assets. The content, the chat app and the backend are this project's own.
+The visual design is adapted from the Relay template by [GetLayers](https://www.getlayers.ai/?via=rishekesh) (affiliate link), which is public domain. I kept its design tokens, motion system, particle shaders and image assets. The content, the chat app and the backend are mine.
 
 ## License
 

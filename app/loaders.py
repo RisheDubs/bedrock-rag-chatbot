@@ -12,7 +12,7 @@ class UnsupportedFileError(ValueError):
     pass
 
 
-def extract_text(filename: str, data: bytes) -> str:
+def extract_text(filename: str, data: bytes, max_pdf_pages: int = 300) -> str:
     ext = PurePath(filename).suffix.lower()
     if ext not in SUPPORTED_EXTENSIONS:
         raise UnsupportedFileError(
@@ -21,7 +21,15 @@ def extract_text(filename: str, data: bytes) -> str:
     if ext == ".pdf":
         try:
             reader = PdfReader(io.BytesIO(data))
+            if reader.is_encrypted:
+                raise UnsupportedFileError("Encrypted PDFs are not supported.")
+            if len(reader.pages) > max_pdf_pages:
+                raise UnsupportedFileError(
+                    f"PDF has {len(reader.pages)} pages; the limit is {max_pdf_pages}."
+                )
             pages = [page.extract_text() or "" for page in reader.pages]
+        except UnsupportedFileError:
+            raise
         except Exception as exc:  # pypdf raises many error types for bad files
             raise UnsupportedFileError(f"Could not read PDF: {exc}") from exc
         text = "\n\n".join(p.strip() for p in pages if p.strip())

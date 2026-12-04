@@ -26,7 +26,9 @@ def main() -> None:
     sys.path.insert(0, str(ROOT))
     os.environ.setdefault("SEED_DOCS_DIR", str(ROOT / "sample_docs"))
     os.environ.setdefault("ADMIN_API_KEY", "change-me-local-admin-key")
-    uvicorn.run("app.main:app", host="127.0.0.1", port=args.port, reload=args.reload)
+    uvicorn.run(
+        "app.main:app", host="127.0.0.1", port=args.port, reload=args.reload, server_header=False
+    )
 
 
 if __name__ == "__main__":

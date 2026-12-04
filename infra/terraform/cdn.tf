@@ -19,6 +19,7 @@ resource "aws_cloudfront_distribution" "app" {
   price_class     = "PriceClass_All"
   is_ipv6_enabled = true
   http_version    = "http2and3"
+  web_acl_id      = var.enable_waf ? aws_wafv2_web_acl.cdn[0].arn : null
 
   origin {
     origin_id   = "alb"
