@@ -6,6 +6,7 @@ You upload PDFs, Markdown or text files and ask questions in plain English. The 
 
 Under the hood it's FastAPI, Amazon Bedrock (Claude writes the answers, Titan handles the embeddings), PostgreSQL with pgvector, Docker, Terraform and GitHub Actions.
 
+
 ![The DocuChat landing page: a particle stream behind a glass window showing how a question flows through retrieval](docs/screenshot-landing.jpg)
 
 ![The chat: an answer with a numbered citation and the source passages underneath](docs/screenshot-chat.jpg)
